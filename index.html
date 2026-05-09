@@ -3,720 +3,390 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>English Safari - Jurassic Explorer</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <title>Fruits Bounce - Learn Fruits</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <style>
-        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #051005; touch-action: none; user-select: none; -webkit-user-select: none; }
-        
-        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; padding: 10px; color: white; }
-        
-        .menu-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; pointer-events: all; padding: 20px; text-align: center; }
-        
-        .btn { 
-            pointer-events: all; 
-            background: #eab308; 
-            color: #1a2f1a; 
-            padding: 12px 24px; 
-            border-radius: 50px; 
-            font-size: 1.2rem; 
-            margin: 8px; 
-            cursor: pointer; 
-            transition: all 0.2s; 
-            border: 3px solid #1a2f1a; 
-            min-width: 200px; 
-            text-align: center; 
-            box-shadow: 0 4px 0px #854d0e; 
-            font-weight: 900;
-            text-transform: uppercase;
-        }
-        .btn:active { transform: translateY(4px); box-shadow: 0 0px 0px #854d0e; }
-        
-        .progress-box { background: rgba(0,0,0,0.7); padding: 8px 16px; border-radius: 20px; font-size: 1rem; border: 2px solid #eab308; pointer-events: none; font-weight: bold; align-self: flex-start; color: #eab308; }
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap');
 
-        #timer-container {
+        body {
+            font-family: 'Quicksand', sans-serif;
+            overflow: hidden; 
+            background-color: #f0f9ff;
+            user-select: none;
+            touch-action: manipulation;
+            margin: 0;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .title-font {
+            font-family: 'Fredoka+One', cursive;
+        }
+
+        .ball {
+            position: absolute;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.1s;
+            box-shadow: inset -5px -5px 10px rgba(0,0,0,0.1), 0 5px 15px rgba(0,0,0,0.1);
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: white;
+            border: 2px solid #e2e8f0;
+            overflow: hidden;
+        }
+
+        .ball:active {
+            transform: scale(0.8);
+        }
+
+        .btn-bounce {
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .btn-bounce:hover {
+            transform: scale(1.1);
+        }
+
+        .screen {
+            display: none;
+            height: 100%;
+            width: 100%;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
             position: absolute;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 8px;
-            background: rgba(0,0,0,0.3);
-            display: none;
         }
-        #timer-bar {
+
+        .active-screen {
+            display: flex;
+        }
+
+        .item-bubble {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            background-color: white;
+            border: 2px solid #e2e8f0;
+            overflow: hidden;
+        }
+
+        @media (min-width: 768px) {
+            .item-bubble { width: 130px; height: 130px; }
+        }
+
+        .item-bubble:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0,0,0,0.15);
+            border-color: #3b82f6;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        .animate-shake { animation: shake 0.2s ease-in-out 0s 2; }
+
+        .trophy-bounce {
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .game-img {
             width: 100%;
             height: 100%;
-            background: #ef4444;
-            transition: width 0.1s linear;
-        }
-
-        #feedback-text {
-            position: absolute;
-            top: 40%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: clamp(3rem, 12vw, 6rem);
-            font-weight: 900;
-            text-shadow: 4px 4px 0px #000;
-            opacity: 0;
-            transition: opacity 0.3s;
+            object-fit: contain;
+            padding: 8px;
             pointer-events: none;
-            z-index: 50;
-            text-align: center;
         }
-        
-        #end-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 200; color: white; pointer-events: all; padding: 15px; text-align: center; }
-        
-        .controls {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            display: flex;
-            gap: 10px;
-            pointer-events: all;
-        }
-        
-        .control-btn { 
-            background: #eab308; 
-            width: 60px; height: 60px; 
-            border-radius: 50%; 
-            display: flex; align-items: center; justify-content: center; 
-            font-size: 1.5rem; 
-            border: 3px solid #1a2f1a; 
-            cursor: pointer; 
-        }
-
-        /* Animations pour les étoiles et la coupe */
-        .star { font-size: clamp(40px, 10vw, 80px); color: #ffd700; text-shadow: 0 0 20px gold; display: inline-block; animation: pop 0.5s ease-out forwards; opacity: 0; margin: 0 5px; }
-        .trophy { font-size: clamp(80px, 15vw, 120px); animation: bounce 1s infinite alternate; }
-        @keyframes pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-20px); } }
-        
-        #confetti-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 300; display: none; }
     </style>
 </head>
 <body>
 
-    <canvas id="confetti-canvas"></canvas>
-
-    <div id="menu" class="menu-overlay">
-        <h1 class="text-5xl md:text-7xl font-black mb-4 text-yellow-500 uppercase tracking-tighter">JURASSIC SAFARI</h1>
-        <p class="mb-10 text-xl md:text-2xl text-green-500 font-bold uppercase">Système de Guidage Vocal</p>
-        <button class="btn" onclick="startGame()">LANCER LE TOUR</button>
+    <!-- Écran d'accueil -->
+    <div id="screen-home" class="screen active-screen bg-gradient-to-br from-pink-400 to-orange-400 text-white p-4 text-center">
+        <h1 class="title-font text-5xl md:text-7xl mb-12 drop-shadow-lg">Fruits Bounce</h1>
+        <div class="flex flex-col md:flex-row gap-6">
+            <button onclick="initSpeech(); showScreen('screen-learn')" class="btn-bounce bg-yellow-400 hover:bg-yellow-300 text-pink-900 px-10 py-5 rounded-full text-2xl font-bold shadow-xl">LEARN</button>
+            <button onclick="initSpeech(); startGame()" class="btn-bounce bg-green-500 hover:bg-green-400 text-white px-10 py-5 rounded-full text-2xl font-bold shadow-xl">PLAY</button>
+        </div>
     </div>
 
-    <div id="end-screen">
-        <div id="end-visuals" class="mb-4 h-32 flex items-center justify-center"></div>
-        <h2 id="end-title" class="text-5xl font-black mb-4 text-yellow-500">TOUR TERMINÉ</h2>
-        <p id="end-score" class="text-2xl mb-8 font-bold"></p>
-        <button class="btn" onclick="location.reload()">RECOMMENCER</button>
+    <!-- Écran d'apprentissage -->
+    <div id="screen-learn" class="screen bg-indigo-50 overflow-y-auto">
+        <button onclick="showScreen('screen-home')" class="absolute top-4 left-4 z-50 bg-white p-3 rounded-full hover:bg-gray-100 shadow-md transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </button>
+        <h2 class="title-font text-3xl text-pink-600 my-8 text-center px-4">Touch and Listen!</h2>
+        <div id="learn-grid" class="grid grid-cols-3 md:grid-cols-5 gap-6 p-4 max-w-5xl mx-auto">
+            <!-- Injecté par JS -->
+        </div>
     </div>
 
-    <div id="ui-layer">
-        <div id="timer-container">
-            <div id="timer-bar"></div>
+    <!-- Écran de Jeu -->
+    <div id="screen-game" class="screen bg-blue-100 overflow-hidden">
+        <div class="absolute top-4 left-4 right-4 flex justify-between items-center z-50">
+            <button onclick="stopGame()" class="bg-white/90 backdrop-blur p-2 rounded-full shadow-md">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </button>
+            <div class="bg-white/90 backdrop-blur px-4 py-1 rounded-full shadow-md text-sm md:text-lg font-bold text-pink-600">
+                <span id="current-question">1</span> / 12
+            </div>
+            <button onclick="repeatWord()" class="bg-yellow-400 p-2 rounded-full shadow-md animate-pulse">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </button>
         </div>
-        
-        <div class="absolute top-5 left-5">
-            <div class="progress-box" id="progress">ENCLOS 0 / 10</div>
-        </div>
+        <div id="game-area" class="w-full h-full relative"></div>
+    </div>
 
-        <div id="feedback-text">EXCELLENT!</div>
-
-        <div class="controls">
-            <button class="control-btn" onclick="replayInstruction()">🔊</button>
+    <!-- Écran de Fin -->
+    <div id="screen-result" class="screen bg-white text-blue-600 p-4 text-center">
+        <div class="mb-6 trophy-bounce">
+            <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
         </div>
+        <h2 class="title-font text-5xl mb-6 text-pink-600">Awesome!</h2>
+        <p class="text-2xl mb-10 text-gray-700 font-bold">You know all the fruits!</p>
+        <button onclick="showScreen('screen-home')" class="btn-bounce bg-pink-500 text-white px-10 py-4 rounded-full text-xl font-bold shadow-2xl">Play Again</button>
     </div>
 
     <script>
-        const animals = [
-            { id: 'singe', en: 'monkey' },
-            { id: 'autruche', en: 'ostrich' },
-            { id: 'perroquet', en: 'parrot' },
-            { id: 'chevre', en: 'goat' },
-            { id: 'elephant', en: 'elephant' },
-            { id: 'girafe', en: 'giraffe' },
-            { id: 'antilope', en: 'antelope' },
-            { id: 'zebre', en: 'zebra' },
-            { id: 'lion', en: 'lion' },
-            { id: 'crocodile', en: 'crocodile' },
-            { id: 'serpent', en: 'snake' },
-            { id: 'tigre', en: 'tiger' }
+        // Mapping du vocabulaire avec les images du Drive - Flèches supprimées
+        const VOCABULARY = [
+            { name: 'an avocado', content: '<img src="an avocado.png" class="game-img" alt="an avocado">' },
+            { name: 'a passion fruit', content: '<img src="a passion fruit.png" class="game-img" alt="a passion fruit">' },
+            { name: 'a tangerine', content: '<img src="a tangerine.png" class="game-img" alt="a tangerine">' },
+            { name: 'an orange', content: '<img src="an orange.png" class="game-img" alt="an orange">' },
+            { name: 'a banana', content: '<img src="a banana.png" class="game-img" alt="a banana">' },
+            { name: 'a mango', content: '<img src="a mango.png" class="game-img" alt="a mango">' },
+            { name: 'a guava', content: '<img src="a guava.png" class="game-img" alt="a guava">' },
+            { name: 'a pineapple', content: '<img src="a pineapple.png" class="game-img" alt="a pineapple">' },
         ];
 
-        let scene, camera, renderer, car, clock;
-        let questionCount = 0;
-        let correctAnswers = 0;
-        let currentTarget = null;
-        let activeEnclosures = [];
-        let currentEnclosure = null;
-        let isPlaying = false;
-        let isMoving = false;
-        let gameSpeed = 0;
-        let targetSpeed = 0;
-        let roadTiles = [];
-        let scenery = [];
-        let lastSpokenText = "";
-        let timeLeft = 15;
-        const totalTime = 15;
-        let timerInterval = null;
-        let isAnswered = false;
-        
-        let confettis = [];
-        let confCanvas, confCtx;
+        let currentQuestion = 1;
+        let targetItem = null;
+        let lastTargetItem = null;
+        let balls = [];
+        let animationFrame;
+        const totalQuestions = 12;
 
-        const apiKey = "";
-        const textureLoader = new THREE.TextureLoader();
-        const raycaster = new THREE.Raycaster();
-        const mouse = new THREE.Vector2();
+        let viewWidth = window.innerWidth;
+        let viewHeight = window.innerHeight;
 
-        function init() {
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x051005); 
-            scene.fog = new THREE.Fog(0x051005, 30, 120);
+        window.addEventListener('resize', () => {
+            viewWidth = window.innerWidth;
+            viewHeight = window.innerHeight;
+        });
 
-            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(32, 8, 0); 
-            camera.lookAt(-5, 3, 0);
-            
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.shadowMap.enabled = true;
-            document.body.appendChild(renderer.domElement);
+        let voicesLoaded = false;
+        function initSpeech() {
+            if (!voicesLoaded) {
+                const utterance = new SpeechSynthesisUtterance("");
+                window.speechSynthesis.speak(utterance);
+                voicesLoaded = true;
+            }
+        }
 
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
-            scene.add(ambientLight);
-            
-            const sunLight = new THREE.DirectionalLight(0xffffff, 0.9);
-            sunLight.position.set(20, 40, 10);
-            sunLight.castShadow = true;
-            scene.add(sunLight);
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.85;
+            const voices = window.speechSynthesis.getVoices();
+            const enVoice = voices.find(v => v.lang.includes('en-US') || v.lang.includes('en_US'));
+            if (enVoice) utterance.voice = enVoice;
+            window.speechSynthesis.speak(utterance);
+        }
 
-            const jungleLight = new THREE.HemisphereLight(0x00ff00, 0x002200, 0.4);
-            scene.add(jungleLight);
+        window.speechSynthesis.onvoiceschanged = () => {
+            window.speechSynthesis.getVoices();
+        };
 
-            createRoad();
-            createRealisticJurassicCar();
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+            document.getElementById(screenId).classList.add('active-screen');
+            if(screenId !== 'screen-game') {
+                cancelAnimationFrame(animationFrame);
+            }
+            if(screenId === 'screen-result') {
+                launchConfetti();
+            }
+        }
 
-            for(let i=0; i<80; i++) {
-                createRealisticTree(-18 - Math.random()*25, -i * 6 + 120);
-                if(i % 2 === 0) createRealisticTree(-30 - Math.random()*25, -i * 6 + 120);
+        function launchConfetti() {
+            const duration = 4 * 1000;
+            const end = Date.now() + duration;
+            (function frame() {
+                confetti({
+                    particleCount: 4,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#ec4899', '#3b82f6', '#22c55e', '#eab308']
+                });
+                confetti({
+                    particleCount: 4,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#f97316', '#a855f7', '#ec4899', '#ff0000']
+                });
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        const learnGrid = document.getElementById('learn-grid');
+        VOCABULARY.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'flex flex-col items-center justify-center p-2';
+            div.innerHTML = `
+                <div class="item-bubble" onclick="speak('${item.name}')">${item.content}</div>
+            `;
+            learnGrid.appendChild(div);
+        });
+
+        function startGame() {
+            currentQuestion = 1;
+            lastTargetItem = null;
+            showScreen('screen-game');
+            nextQuestion();
+        }
+
+        function stopGame() {
+            cancelAnimationFrame(animationFrame);
+            showScreen('screen-home');
+        }
+
+        function repeatWord() {
+            if(targetItem) speak(targetItem.name);
+        }
+
+        function nextQuestion() {
+            if (currentQuestion > totalQuestions) {
+                showScreen('screen-result');
+                speak("Awesome! You are a Champion!");
+                return;
             }
 
-            clock = new THREE.Clock();
-            
-            confCanvas = document.getElementById('confetti-canvas');
-            confCtx = confCanvas.getContext('2d');
-            resizeConfetti();
+            document.getElementById('current-question').innerText = currentQuestion;
+            const gameArea = document.getElementById('game-area');
+            gameArea.innerHTML = '';
+            balls = [];
 
+            let newTarget;
+            do {
+                newTarget = VOCABULARY[Math.floor(Math.random() * VOCABULARY.length)];
+            } while (newTarget === lastTargetItem);
+            
+            targetItem = newTarget;
+            lastTargetItem = targetItem;
+
+            const numBalls = Math.floor(Math.random() * 3) + 4; 
+            
+            let availableItems = VOCABULARY.filter(i => i.name !== targetItem.name);
+            availableItems.sort(() => Math.random() - 0.5);
+            
+            let itemChoices = [targetItem];
+            for(let i = 0; i < numBalls - 1; i++) {
+                itemChoices.push(availableItems[i]);
+            }
+            itemChoices.sort(() => Math.random() - 0.5);
+
+            // CHANGEMENT ICI : La vitesse est désormais une constante fixe (0.6) au lieu de dépendre du niveau
+            const baseSpeed = 0.6; 
+
+            itemChoices.forEach((item) => {
+                const ballEl = document.createElement('div');
+                ballEl.className = 'ball';
+                const size = viewWidth < 600 ? 80 + Math.random() * 20 : 100 + Math.random() * 40;
+                ballEl.style.width = `${size}px`;
+                ballEl.style.height = `${size}px`;
+                ballEl.innerHTML = item.content;
+                
+                gameArea.appendChild(ballEl);
+
+                const angle = Math.random() * Math.PI * 2;
+                const ballObj = {
+                    el: ballEl,
+                    x: Math.random() * (viewWidth - size),
+                    y: Math.random() * (viewHeight - size),
+                    dx: Math.cos(angle) * baseSpeed,
+                    dy: Math.sin(angle) * baseSpeed,
+                    size: size,
+                    itemName: item.name
+                };
+
+                ballEl.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    handleBallClick(ballObj);
+                });
+                balls.push(ballObj);
+            });
+
+            speak("Find " + targetItem.name);
             animate();
-
-            window.addEventListener('mousedown', onSceneClick);
-            window.addEventListener('touchstart', (e) => {
-                onSceneClick({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY });
-            });
         }
 
-        function createRoad() {
-            for(let i=0; i<60; i++) {
-                const segment = new THREE.Group();
-                const roadGeo = new THREE.BoxGeometry(14, 0.2, 10);
-                const roadMat = new THREE.MeshPhongMaterial({ color: 0x1a1a1a });
-                const road = new THREE.Mesh(roadGeo, roadMat);
-                road.receiveShadow = true;
-                segment.add(road);
-
-                const railGeo = new THREE.BoxGeometry(0.5, 0.1, 10);
-                const railMat = new THREE.MeshPhongMaterial({ color: 0x666666 });
-                const rail = new THREE.Mesh(railGeo, railMat);
-                rail.position.y = 0.15;
-                segment.add(rail);
-
-                segment.position.z = -i * 10 + 60;
-                scene.add(segment);
-                roadTiles.push(segment);
-            }
-        }
-
-        function createRealisticJurassicCar() {
-            car = new THREE.Group();
-            
-            const bodyMat = new THREE.MeshPhongMaterial({ color: 0x2d5a27 }); 
-            const yellowMat = new THREE.MeshPhongMaterial({ color: 0xeab308 }); 
-            const redMat = new THREE.MeshPhongMaterial({ color: 0x991b1b }); 
-            const blackMat = new THREE.MeshPhongMaterial({ color: 0x111111 }); 
-            const glassMat = new THREE.MeshPhongMaterial({ color: 0x222222, transparent: true, opacity: 0.8 }); 
-            const hubMat = new THREE.MeshPhongMaterial({ color: 0xcc1111 }); 
-            
-            const baseBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 5.4), bodyMat);
-            baseBody.position.y = 0.85;
-            baseBody.castShadow = true;
-            car.add(baseBody);
-
-            const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.2, 5.45), yellowMat);
-            stripe.position.y = 1.25;
-            car.add(stripe);
-
-            const hood = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.3, 1.6), yellowMat);
-            hood.position.set(0, 1.35, 1.9);
-            hood.rotation.x = 0.08;
-            car.add(hood);
-
-            const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 3.6), redMat);
-            cabin.position.set(0, 1.8, -0.4);
-            car.add(cabin);
-
-            const windows = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.6, 3.4), glassMat);
-            windows.position.set(0, 1.8, -0.4);
-            car.add(windows);
-
-            const windShield = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.9, 0.1), glassMat);
-            windShield.position.set(0, 1.65, 1.55);
-            windShield.rotation.x = -Math.PI / 3.5;
-            car.add(windShield);
-
-            const backGlass = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.8, 0.1), glassMat);
-            backGlass.position.set(0, 1.7, -2.2);
-            backGlass.rotation.x = Math.PI / 8;
-            car.add(backGlass);
-
-            const roofGlass = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 2.2), glassMat);
-            roofGlass.position.set(0, 2.26, -0.4);
-            car.add(roofGlass);
-
-            const railGeo = new THREE.CylinderGeometry(0.05, 0.05, 3.8, 8);
-            [0.9, -0.9].forEach(x => {
-                const rail = new THREE.Mesh(railGeo, blackMat);
-                rail.rotation.x = Math.PI/2;
-                rail.position.set(x, 2.35, -0.4);
-                car.add(rail);
-                for(let z=-1.5; z<=1.5; z+=1.5) {
-                    const support = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.2, 0.1), blackMat);
-                    support.position.set(x, 2.25, -0.4 + z);
-                    car.add(support);
-                }
-            });
-
-            const spotGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.2, 16);
-            for(let i=-0.6; i<=0.6; i+=0.4) {
-                const spot = new THREE.Mesh(spotGeo, blackMat);
-                spot.rotation.x = Math.PI/2;
-                spot.position.set(i, 2.4, 0.6);
-                car.add(spot);
-                const lightLens = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), new THREE.MeshBasicMaterial({color: 0xffffee}));
-                lightLens.position.set(i, 2.4, 0.71);
-                car.add(lightLens);
-            }
-
-            const grill = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 0.1), blackMat);
-            grill.position.set(0, 0.85, 2.7);
-            car.add(grill);
-
-            const bullbarGeo = new THREE.CylinderGeometry(0.06, 0.06, 2.4, 8);
-            const bb1 = new THREE.Mesh(bullbarGeo, blackMat);
-            bb1.rotation.z = Math.PI/2;
-            bb1.position.set(0, 0.9, 2.9);
-            car.add(bb1);
-            const bb2 = new THREE.Mesh(bullbarGeo, blackMat);
-            bb2.rotation.z = Math.PI/2;
-            bb2.position.set(0, 0.6, 2.9);
-            car.add(bb2);
-
-            const spareTire = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.3, 24), blackMat);
-            spareTire.rotation.x = Math.PI/2;
-            spareTire.position.set(0, 1.2, -2.85);
-            car.add(spareTire);
-            
-            const wheelGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.6, 24);
-            const fenderGeo = new THREE.BoxGeometry(0.8, 0.15, 1.8);
-            
-            [[1.2, 0.65, 1.7], [-1.2, 0.65, 1.7], [1.2, 0.65, -1.6], [-1.2, 0.65, -1.6]].forEach(pos => {
-                const w = new THREE.Group();
-                const tire = new THREE.Mesh(wheelGeo, blackMat);
-                tire.rotation.z = Math.PI/2;
-                w.add(tire);
-                
-                const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.62, 12), hubMat);
-                hub.rotation.z = Math.PI/2;
-                w.add(hub);
-                
-                w.position.set(...pos);
-                car.add(w);
-
-                const fender = new THREE.Mesh(fenderGeo, blackMat);
-                fender.position.set(pos[0], pos[1] + 0.65, pos[2]);
-                car.add(fender);
-            });
-
-            car.position.y = 0.2;
-            car.rotation.y = Math.PI; 
-            scene.add(car);
-        }
-
-        function createRealisticTree(x, z) {
-            const tree = new THREE.Group();
-            const trunkMat = new THREE.MeshPhongMaterial({color: 0x3d2b1f});
-            const leavesMat = new THREE.MeshPhongMaterial({color: 0x1e5631, flatShading: true});
-            
-            const scale = 0.8 + Math.random() * 1.5;
-            
-            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.6, 8, 7), trunkMat);
-            trunk.position.y = 4;
-            tree.add(trunk);
-
-            const canopyHeights = [6, 7.5, 9];
-            const canopyRadii = [3.5, 2.8, 2];
-            
-            for(let i=0; i<3; i++) {
-                const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(canopyRadii[i], 1), leavesMat);
-                leaves.position.y = canopyHeights[i];
-                leaves.position.x = (Math.random() - 0.5) * 1.5;
-                leaves.position.z = (Math.random() - 0.5) * 1.5;
-                leaves.scale.y = 0.8; 
-                tree.add(leaves);
-            }
-
-            tree.scale.set(scale, scale, scale);
-            tree.position.set(x, 0, z);
-            tree.rotation.y = Math.random() * Math.PI;
-            scene.add(tree);
-            scenery.push(tree);
-        }
-
-        function spawnEnclosure() {
-            currentTarget = animals[Math.floor(Math.random() * animals.length)];
-            const others = animals.filter(a => a.id !== currentTarget.id).sort(() => 0.5 - Math.random()).slice(0, 3);
-            const choices = [currentTarget, ...others].sort(() => 0.5 - Math.random());
-            
-            const newEnclosure = new THREE.Group();
-            
-            const wall = new THREE.Mesh(new THREE.BoxGeometry(1, 12, 30), new THREE.MeshPhongMaterial({ color: 0x222222 }));
-            wall.position.set(-15, 6, 0);
-            newEnclosure.add(wall);
-
-            [2, 4, 6, 8, 10].forEach(y => {
-                const wire = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 30), new THREE.MeshPhongMaterial({color: 0x555555}));
-                wire.position.set(-14.4, y, 0);
-                newEnclosure.add(wire);
-            });
-
-            choices.forEach((choice, i) => {
-                const signGroup = new THREE.Group();
-
-                // Cube de fond (Blanc par défaut, change de couleur au clic)
-                const bgMat = new THREE.MeshPhongMaterial({ color: 0xffffff });
-                const bgBox = new THREE.Mesh(new THREE.BoxGeometry(0.1, 4.2, 4.2), bgMat);
-                signGroup.add(bgBox);
-
-                // Image de l'animal transparente posée devant le cube
-                const imgMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true });
-                textureLoader.load(`${choice.id}.png`, (tex) => {
-                    imgMat.map = tex; imgMat.needsUpdate = true;
-                }, undefined, () => {
-                    const canvas = document.createElement('canvas');
-                    canvas.width = 512; canvas.height = 512;
-                    const ctx = canvas.getContext('2d');
-                    ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,512,512); // Fond de remplacement
-                    ctx.strokeStyle = '#000'; ctx.lineWidth = 15; ctx.strokeRect(5,5,502,502);
-                    imgMat.map = new THREE.CanvasTexture(canvas); imgMat.needsUpdate = true;
-                });
-
-                const imgPlane = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), imgMat);
-                imgPlane.position.x = 0.06; // Avancé de justesse pour éviter le clipping
-                imgPlane.rotation.y = Math.PI / 2; // Face à la caméra
-                signGroup.add(imgPlane);
-
-                signGroup.rotation.y = -0.15; 
-                signGroup.position.set(-13, 5, -6.75 + (i * 4.5));
-                
-                // Liens pour le Raycaster
-                signGroup.userData = { id: choice.id, bgMesh: bgBox };
-                bgBox.userData = { parentGroup: signGroup };
-                imgPlane.userData = { parentGroup: signGroup };
-                
-                const spot = new THREE.PointLight(0xffffff, 0.6, 12);
-                spot.position.set(-10, 5, -6.75 + (i * 4.5));
-                newEnclosure.add(spot);
-                newEnclosure.add(signGroup);
-            });
-
-            newEnclosure.position.z = -180;
-            scene.add(newEnclosure);
-            activeEnclosures.push(newEnclosure);
-            currentEnclosure = newEnclosure;
-        }
-
-        function onSceneClick(e) {
-            if (!isPlaying || isMoving || isAnswered || !currentEnclosure) return;
-            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-            raycaster.setFromCamera(mouse, camera);
-            
-            const intersects = raycaster.intersectObjects(currentEnclosure.children, true);
-            const clickedPart = intersects.find(intersect => intersect.object.userData && intersect.object.userData.parentGroup);
-            if (clickedPart) handleSelection(clickedPart.object.userData.parentGroup);
-        }
-
-        function handleSelection(signGroup) {
-            isAnswered = true;
-            stopTimer();
-            const feedbackEl = document.getElementById('feedback-text');
-            
-            const correctSign = currentEnclosure.children.find(c => c.userData && c.userData.id === currentTarget.id);
-            
-            if (signGroup.userData.id === currentTarget.id) {
-                correctAnswers++;
-                feedbackEl.innerText = "EXCELLENT!";
-                feedbackEl.style.color = "#4ade80";
-                signGroup.userData.bgMesh.material.color.setHex(0x4ade80); // Fond Vert
-                speak("Excellent! That is the " + currentTarget.en + ".");
+        function handleBallClick(ball) {
+            if (ball.itemName === targetItem.name) {
+                ball.el.style.transform = 'scale(1.5)';
+                ball.el.style.opacity = '0';
+                ball.el.style.pointerEvents = 'none';
+                speak("Good job!");
+                setTimeout(() => {
+                    currentQuestion++;
+                    nextQuestion();
+                }, 800);
             } else {
-                feedbackEl.innerText = "OOPS...";
-                feedbackEl.style.color = "#ef4444";
-                signGroup.userData.bgMesh.material.color.setHex(0xef4444); // Fond Rouge pour erreur
-                if (correctSign) {
-                    correctSign.userData.bgMesh.material.color.setHex(0x4ade80); // Fond Vert pour la vraie réponse
-                }
-                const hitAnimal = animals.find(a => a.id === signGroup.userData.id);
-                speak("No, that was the " + hitAnimal.en + ". The " + currentTarget.en + " was there.");
+                speak("No, that is the " + ball.itemName);
+                ball.el.classList.add('animate-shake');
+                setTimeout(() => ball.el.classList.remove('animate-shake'), 500);
             }
-            
-            feedbackEl.style.opacity = "1";
-            setTimeout(() => { feedbackEl.style.opacity = "0"; }, 2500);
-            proceedToNext();
-        }
-
-        function startTimer() {
-            timeLeft = totalTime;
-            isAnswered = false;
-            document.getElementById('timer-container').style.display = 'block';
-            if(timerInterval) clearInterval(timerInterval);
-            timerInterval = setInterval(() => {
-                timeLeft -= 0.1;
-                updateTimerBar();
-                if (timeLeft <= 0) { clearInterval(timerInterval); if (!isAnswered) handleTimeOut(); }
-            }, 100);
-        }
-
-        function stopTimer() {
-            clearInterval(timerInterval);
-            document.getElementById('timer-container').style.display = 'none';
-        }
-
-        function updateTimerBar() {
-            const percentage = (timeLeft / totalTime) * 100;
-            document.getElementById('timer-bar').style.width = `${percentage}%`;
-        }
-
-        function handleTimeOut() {
-            isAnswered = true;
-            document.getElementById('timer-container').style.display = 'none';
-            const feedbackEl = document.getElementById('feedback-text');
-            feedbackEl.innerText = "TIME OUT!";
-            feedbackEl.style.color = "#fbbf24";
-            feedbackEl.style.opacity = "1";
-            
-            if (currentEnclosure) {
-                const correctSign = currentEnclosure.children.find(c => c.userData && c.userData.id === currentTarget.id);
-                if (correctSign) correctSign.userData.bgMesh.material.color.setHex(0x4ade80);
-            }
-
-            setTimeout(() => { feedbackEl.style.opacity = "0"; }, 2500);
-            speak(`Time is up! You should have clicked on the ${currentTarget.en}.`);
-            proceedToNext();
-        }
-
-        function proceedToNext() {
-            setTimeout(() => {
-                // On ne supprime plus l'enclos ici, il partira vers l'arrière lors du mouvement
-                nextTurn();
-            }, 3500); 
-        }
-
-        async function speak(text) {
-            return new Promise(async (resolve) => {
-                try {
-                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: `Safari guide: ${text}` }] }],
-                            generationConfig: {
-                                responseModalities: ["AUDIO"],
-                                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } } }
-                            }
-                        })
-                    });
-                    const data = await response.json();
-                    const audioBase64 = data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-                    if (audioBase64) playPCM(audioBase64, resolve);
-                    else throw new Error();
-                } catch (e) {
-                    const msg = new SpeechSynthesisUtterance(text);
-                    msg.lang = 'en-US';
-                    msg.onend = () => resolve();
-                    window.speechSynthesis.speak(msg);
-                }
-            });
-        }
-
-        function playPCM(base64, callback) {
-            const binary = atob(base64);
-            const bytes = new Uint8Array(binary.length);
-            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-            const wavHeader = new ArrayBuffer(44);
-            const view = new DataView(wavHeader);
-            const sampleRate = 24000;
-            view.setUint32(0, 0x52494646, false); view.setUint32(4, 36 + binary.length, true); view.setUint32(8, 0x57415645, false);
-            view.setUint32(12, 0x666d7420, false); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
-            view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
-            view.setUint16(32, 2, true); view.setUint16(34, 16, true); view.setUint32(36, 0x64617461, false); view.setUint32(40, binary.length, true);
-            const blob = new Blob([wavHeader, bytes], { type: 'audio/wav' });
-            const audio = new Audio(URL.createObjectURL(blob));
-            audio.onended = () => callback();
-            audio.play();
-        }
-
-        async function nextTurn() {
-            if (questionCount >= 10) { endGame(); return; }
-            questionCount++;
-            document.getElementById('progress').innerText = `ENCLOS ${questionCount} / 10`;
-            spawnEnclosure();
-            isMoving = true;
-            targetSpeed = 1.3; 
-        }
-
-        function replayInstruction() { if(lastSpokenText) speak(lastSpokenText); }
-
-        function resizeConfetti() {
-            confCanvas.width = window.innerWidth;
-            confCanvas.height = window.innerHeight;
-        }
-
-        function startFireworks() {
-            for(let i=0; i<150; i++) {
-                confettis.push({
-                    x: Math.random() * window.innerWidth,
-                    y: Math.random() * window.innerHeight - window.innerHeight,
-                    r: 5 + Math.random() * 8,
-                    color: `hsl(${Math.random() * 360}, 100%, 50%)`,
-                    vy: 3 + Math.random() * 5,
-                    vx: Math.random() * 4 - 2,
-                    rotation: Math.random() * Math.PI
-                });
-            }
-        }
-
-        function drawConfetti() {
-            if (!confCtx) return;
-            confCtx.clearRect(0,0,confCanvas.width, confCanvas.height);
-            confettis.forEach((c) => {
-                c.y += c.vy;
-                c.x += c.vx;
-                c.rotation += 0.1;
-                if(c.y > confCanvas.height) c.y = -10;
-                
-                confCtx.save();
-                confCtx.translate(c.x, c.y);
-                confCtx.rotate(c.rotation);
-                confCtx.fillStyle = c.color;
-                confCtx.fillRect(-c.r/2, -c.r/2, c.r, c.r);
-                confCtx.restore();
-            });
         }
 
         function animate() {
-            requestAnimationFrame(animate);
-            drawConfetti();
+            balls.forEach(ball => {
+                ball.x += ball.dx;
+                ball.y += ball.dy;
 
-            if (isPlaying) {
-                gameSpeed = THREE.MathUtils.lerp(gameSpeed, targetSpeed, 0.05);
-                
-                roadTiles.forEach(tile => {
-                    tile.position.z += gameSpeed;
-                    if(tile.position.z > 60) tile.position.z -= 600;
-                });
-                
-                scenery.forEach(item => {
-                    item.position.z += gameSpeed;
-                    if(item.position.z > 60) item.position.z -= 480;
-                });
-
-                // Gestion du défilement des enclos
-                activeEnclosures.forEach((enc, index) => {
-                    enc.position.z += gameSpeed;
-                    // L'enclos part vers l'arrière et est détruit quand il est hors champ
-                    if(enc.position.z > 80) {
-                        scene.remove(enc);
-                        activeEnclosures.splice(index, 1);
-                        if(currentEnclosure === enc) currentEnclosure = null;
-                    }
-                });
-
-                // Arrêt de la voiture face au nouvel enclos
-                if (currentEnclosure && isMoving && currentEnclosure.position.z > 0) {
-                    isMoving = false;
-                    targetSpeed = 0;
-                    setTimeout(async () => {
-                        lastSpokenText = `Look at the fence. Where is the ${currentTarget.en}? Click the right sign.`;
-                        await speak(lastSpokenText);
-                        startTimer();
-                    }, 500);
+                if (ball.x <= 0) {
+                    ball.x = 0;
+                    ball.dx *= -1;
+                } else if (ball.x + ball.size >= viewWidth) {
+                    ball.x = viewWidth - ball.size;
+                    ball.dx *= -1;
                 }
 
-                car.position.y = 0.2 + Math.sin(Date.now() * 0.01) * 0.02;
-            }
-            renderer.render(scene, camera);
-        }
-
-        function startGame() {
-            document.getElementById('menu').style.display = 'none';
-            document.getElementById('end-screen').style.display = 'none';
-            document.getElementById('confetti-canvas').style.display = 'none';
-            
-            activeEnclosures.forEach(enc => scene.remove(enc));
-            activeEnclosures = [];
-            currentEnclosure = null;
-            confettis = [];
-            
-            isPlaying = true;
-            questionCount = 0;
-            correctAnswers = 0;
-            nextTurn();
-        }
-
-        function endGame() {
-            isPlaying = false;
-            stopTimer();
-            document.getElementById('end-screen').style.display = 'flex';
-            document.getElementById('end-score').innerText = `SCORE FINAL : ${correctAnswers} / 10`;
-
-            const visual = document.getElementById('end-visuals');
-            visual.innerHTML = '';
-            
-            if (correctAnswers === 10) {
-                visual.innerHTML = '<div class="trophy">🏆</div>';
-                document.getElementById('confetti-canvas').style.display = 'block';
-                startFireworks();
-            } else {
-                let stars = (correctAnswers >= 8) ? 3 : (correctAnswers >= 4) ? 2 : 1;
-                for(let i=0; i<stars; i++) {
-                    const s = document.createElement('span');
-                    s.className = 'star';
-                    s.innerText = '⭐';
-                    s.style.animationDelay = `${i * 0.3}s`;
-                    visual.appendChild(s);
+                if (ball.y <= 0) {
+                    ball.y = 0;
+                    ball.dy *= -1;
+                } else if (ball.y + ball.size >= viewHeight) {
+                    ball.y = viewHeight - ball.size;
+                    ball.dy *= -1;
                 }
-            }
-        }
 
-        window.onload = init;
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            resizeConfetti();
-        });
+                ball.el.style.left = ball.x + 'px';
+                ball.el.style.top = ball.y + 'px';
+            });
+            animationFrame = requestAnimationFrame(animate);
+        }
     </script>
 </body>
 </html>
